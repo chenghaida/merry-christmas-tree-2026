@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#020a11">
   <meta name="description" content="宋佳姐，圣诞快乐，天天开心。愿所有美好都如约而至。">
-  <title>宋佳姐，圣诞快乐 · 天天开心</title>
+  <title>圣诞树</title>
   <style>
     :root {
       color-scheme: dark;
@@ -252,6 +252,110 @@
       pointer-events: none;
     }
 
+    .opening {
+      position: fixed;
+      inset: 0;
+      z-index: 9;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(73, 132, 110, 0.12), transparent 26%),
+        radial-gradient(circle at 50% 50%, #06151a 0%, #020a11 62%, #010609 100%);
+      opacity: 1;
+      visibility: visible;
+      transition:
+        opacity 900ms ease,
+        visibility 900ms ease;
+      pointer-events: none;
+    }
+
+    .opening.is-finished {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .opening-line {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: min(82vw, 680px);
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 225, 153, 0.08),
+        rgba(255, 236, 181, 0.72),
+        rgba(255, 225, 153, 0.08),
+        transparent
+      );
+      opacity: 0;
+      transform: translate(-50%, -50%) scaleX(0);
+      animation: opening-line 2.65s ease-in-out both;
+    }
+
+    .opening-symbol {
+      position: relative;
+      display: grid;
+      width: 76px;
+      height: 76px;
+      place-items: center;
+      opacity: 0;
+      animation: opening-symbol 2.65s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .opening-halo {
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(255, 225, 154, 0.42);
+      border-radius: 50%;
+      opacity: 0;
+      animation: opening-halo 2.55s ease-out both;
+    }
+
+    .opening-halo:nth-child(2) {
+      animation-delay: 220ms;
+    }
+
+    .opening-star {
+      width: 31px;
+      height: 31px;
+      background: linear-gradient(145deg, #fffbe5 0%, #ffdf81 48%, #dfa738 100%);
+      clip-path: polygon(
+        50% 0%,
+        61% 36%,
+        100% 50%,
+        61% 64%,
+        50% 100%,
+        39% 64%,
+        0% 50%,
+        39% 36%
+      );
+      filter:
+        drop-shadow(0 0 8px rgba(255, 231, 160, 0.82))
+        drop-shadow(0 0 28px rgba(255, 202, 91, 0.36));
+      animation: opening-star 2.65s ease-in-out both;
+    }
+
+    .opening-message {
+      position: absolute;
+      top: calc(50% + 62px);
+      left: 50%;
+      color: rgba(246, 242, 224, 0.78);
+      font-family: Georgia, "Songti SC", "STSong", serif;
+      font-size: clamp(16px, 3.8vw, 22px);
+      letter-spacing: 0.16em;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translate(-50%, 8px);
+      animation: opening-message 2.7s ease both;
+    }
+
+    .opening-message b {
+      color: #ffe4a0;
+      font-weight: 400;
+    }
+
     noscript {
       position: fixed;
       inset: 50% auto auto 50%;
@@ -310,6 +414,91 @@
       }
     }
 
+    @keyframes opening-line {
+      0%,
+      18% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scaleX(0);
+      }
+      45% {
+        opacity: 0.72;
+        transform: translate(-50%, -50%) scaleX(1);
+      }
+      76% {
+        opacity: 0.72;
+        transform: translate(-50%, -50%) scaleX(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scaleX(1);
+      }
+    }
+
+    @keyframes opening-symbol {
+      0%,
+      12% {
+        opacity: 0;
+        transform: scale(0.38);
+      }
+      34%,
+      72% {
+        opacity: 1;
+        transform: scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.15);
+      }
+    }
+
+    @keyframes opening-halo {
+      0% {
+        opacity: 0;
+        transform: scale(0.2);
+      }
+      34% {
+        opacity: 0.42;
+      }
+      100% {
+        opacity: 0;
+        transform: scale(2.35);
+      }
+    }
+
+    @keyframes opening-star {
+      0%,
+      16% {
+        opacity: 0;
+        transform: rotate(-45deg) scale(0.18);
+      }
+      42%,
+      74% {
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: rotate(35deg) scale(0.9);
+      }
+    }
+
+    @keyframes opening-message {
+      0%,
+      28% {
+        opacity: 0;
+        transform: translate(-50%, 10px);
+      }
+      52%,
+      78% {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -5px);
+      }
+    }
+
     @keyframes equalize {
       0% {
         height: 4px;
@@ -365,7 +554,12 @@
     @media (prefers-reduced-motion: reduce) {
       body::before,
       .tip::before,
-      .music-bars i {
+      .music-bars i,
+      .opening-line,
+      .opening-symbol,
+      .opening-halo,
+      .opening-star,
+      .opening-message {
         animation: none;
       }
     }
@@ -373,6 +567,16 @@
 </head>
 <body>
   <canvas id="scene" aria-label="动画粒子圣诞树"></canvas>
+
+  <div class="opening" id="opening" aria-hidden="true">
+    <div class="opening-line"></div>
+    <div class="opening-symbol">
+      <span class="opening-halo"></span>
+      <span class="opening-halo"></span>
+      <span class="opening-star"></span>
+    </div>
+    <div class="opening-message"><b>宋佳姐</b>，圣诞快乐</div>
+  </div>
 
   <header class="masthead">
     <div class="eyebrow">To 宋佳姐 · Merry Christmas</div>
@@ -405,6 +609,7 @@
       const musicButton = document.querySelector("#music-toggle");
       const musicLabel = musicButton.querySelector(".music-label");
       const tip = document.querySelector(".tip");
+      const opening = document.querySelector("#opening");
       const TAU = Math.PI * 2;
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const compactScreen = window.matchMedia("(max-width: 700px)").matches;
@@ -416,8 +621,10 @@
       let centerY = 0;
       let sceneScale = 300;
       let lastFrame = performance.now();
+      const introStartedAt = lastFrame;
       let motionTime = 0;
       let rotation = 0;
+      let introReveal = 0;
 
       const pointer = {
         x: 0,
@@ -516,7 +723,8 @@
             phase: random(0, TAU),
             glow: false,
             kind: "leaf",
-            sway: random(0.8, 1.2)
+            sway: random(0.8, 1.2),
+            progress: t
           });
         }
 
@@ -572,7 +780,8 @@
             phase: random(0, TAU),
             glow: false,
             kind: "leaf",
-            sway: 1
+            sway: 1,
+            progress: 1
           });
         }
       }
@@ -946,6 +1155,13 @@
 
         for (let index = 0; index < treeParticles.length; index += 1) {
           const particle = treeParticles[index];
+          if (
+            introReveal < 1 &&
+            particle.progress !== undefined &&
+            particle.progress < 1 - introReveal
+          ) {
+            continue;
+          }
           const point = project(particle, cosY, sinY, cosX, sinX);
           if (
             point.x < -30 ||
@@ -1005,7 +1221,13 @@
         }
 
         ctx.globalAlpha = 1;
-        drawTreeStar(cosX, sinX, now);
+        if (introReveal > 0.78) {
+          const starReveal = clamp((introReveal - 0.78) / 0.22, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = starReveal;
+          drawTreeStar(cosX, sinX, now);
+          ctx.restore();
+        }
       }
 
       function drawTreeStar(cosX, sinX, now) {
@@ -1347,7 +1569,10 @@
         updateMusicState(false);
       }
 
-      function update(dt) {
+      function update(dt, frameTime) {
+        introReveal = reducedMotion
+          ? 1
+          : clamp((frameTime - introStartedAt - 200) / 2250, 0, 1);
         pointer.x += (pointer.targetX - pointer.x) * Math.min(1, dt * 3.2);
         pointer.y += (pointer.targetY - pointer.y) * Math.min(1, dt * 3.2);
         camera.tilt += (camera.targetTilt - camera.tilt) * Math.min(1, dt * 3.4);
@@ -1456,7 +1681,7 @@
       function animate(now) {
         const dt = Math.min((now - lastFrame) / 1000, 0.04);
         lastFrame = now;
-        update(dt);
+        update(dt, now);
         draw();
         requestAnimationFrame(animate);
       }
@@ -1498,10 +1723,18 @@
       resize();
       requestAnimationFrame(animate);
 
-      // A quiet opening sparkle draws attention to the star.
+      const openingDuration = reducedMotion ? 450 : 2650;
+      window.setTimeout(() => {
+        opening.classList.add("is-finished");
+      }, openingDuration);
+      window.setTimeout(() => {
+        opening.remove();
+      }, openingDuration + 950);
+
+      // A sparkle marks the moment the opening curtain lifts.
       window.setTimeout(() => {
         spawnSparkles(centerX, centerY - sceneScale * 1.26, 34);
-      }, 900);
+      }, openingDuration + 160);
     })();
   </script>
 </body>

@@ -155,6 +155,82 @@
       animation: pulse 2.4s ease-in-out infinite;
     }
 
+    .music-toggle {
+      position: fixed;
+      top: clamp(20px, 3.5vh, 36px);
+      right: clamp(18px, 3.5vw, 48px);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-width: 42px;
+      height: 42px;
+      padding: 0 15px;
+      border: 1px solid rgba(255, 224, 146, 0.2);
+      border-radius: 999px;
+      background: rgba(3, 15, 22, 0.48);
+      color: rgba(242, 243, 226, 0.7);
+      font: inherit;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      backdrop-filter: blur(10px);
+      transition:
+        color 220ms ease,
+        border-color 220ms ease,
+        background 220ms ease,
+        transform 180ms ease;
+    }
+
+    .music-toggle:hover {
+      border-color: rgba(255, 226, 157, 0.4);
+      color: #fff4cf;
+    }
+
+    .music-toggle:active {
+      transform: scale(0.94);
+    }
+
+    .music-toggle[aria-pressed="true"] {
+      border-color: rgba(255, 220, 130, 0.5);
+      background: rgba(151, 104, 36, 0.18);
+      color: #ffe4a0;
+      box-shadow: 0 0 24px rgba(255, 205, 102, 0.1);
+    }
+
+    .music-bars {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      width: 17px;
+      height: 17px;
+    }
+
+    .music-bars i {
+      width: 2px;
+      height: 5px;
+      border-radius: 3px;
+      background: currentColor;
+      transform-origin: center;
+      animation: equalize 900ms ease-in-out infinite alternate;
+      animation-play-state: paused;
+    }
+
+    .music-bars i:nth-child(2) {
+      animation-delay: -360ms;
+    }
+
+    .music-bars i:nth-child(3) {
+      animation-delay: -620ms;
+    }
+
+    .music-toggle[aria-pressed="true"] .music-bars i {
+      animation-play-state: running;
+    }
+
     .signature {
       position: fixed;
       bottom: clamp(18px, 4vh, 40px);
@@ -226,6 +302,17 @@
       }
     }
 
+    @keyframes equalize {
+      0% {
+        height: 4px;
+        opacity: 0.48;
+      }
+      100% {
+        height: 15px;
+        opacity: 1;
+      }
+    }
+
     @media (max-width: 640px) {
       .masthead {
         top: 4.5vh;
@@ -236,6 +323,19 @@
       }
 
       .signature {
+        display: none;
+      }
+
+      .music-toggle {
+        top: 14px;
+        right: auto;
+        left: 14px;
+        width: 42px;
+        min-width: 42px;
+        padding: 0;
+      }
+
+      .music-label {
         display: none;
       }
 
@@ -256,7 +356,8 @@
 
     @media (prefers-reduced-motion: reduce) {
       body::before,
-      .tip::before {
+      .tip::before,
+      .music-bars i {
         animation: none;
       }
     }
@@ -272,7 +373,18 @@
   </header>
 
   <div class="signature">25 · 12 · A night of wonder</div>
-  <div class="tip">移动鼠标 · 点击撒下星光</div>
+  <div class="tip">轻触星光 · 点亮音乐</div>
+
+  <button
+    class="music-toggle"
+    id="music-toggle"
+    type="button"
+    aria-label="开启音乐"
+    aria-pressed="false"
+  >
+    <span class="music-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="music-label">开启音乐</span>
+  </button>
 
   <noscript>请启用 JavaScript 来观看动态圣诞树。</noscript>
 
@@ -282,8 +394,12 @@
 
       const canvas = document.querySelector("#scene");
       const ctx = canvas.getContext("2d");
+      const musicButton = document.querySelector("#music-toggle");
+      const musicLabel = musicButton.querySelector(".music-label");
+      const tip = document.querySelector(".tip");
       const TAU = Math.PI * 2;
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const compactScreen = window.matchMedia("(max-width: 700px)").matches;
 
       let width = 0;
       let height = 0;
@@ -311,7 +427,14 @@
       const snowflakes = [];
       const stars = [];
       const sparkles = [];
+      const motes = [];
+      const meteors = [];
+      const fireworks = [];
       const sprites = new Map();
+
+      let meteorTimer = reducedMotion ? 999 : 2.4;
+      let fireworkTimer = reducedMotion ? 999 : 4.8;
+      let audioEngine = null;
 
       const foliageColors = ["#19573c", "#23764e", "#2f9661", "#59ba7e", "#8edba6"];
       const lightColors = ["#ffd36b", "#ff756f", "#75d8ff", "#fff0b0", "#ff9e5e"];
@@ -364,7 +487,7 @@
 
       function buildTree() {
         const armCount = 9;
-        const foliageCount = 2700;
+        const foliageCount = compactScreen ? 2200 : 2700;
 
         for (let i = 0; i < foliageCount; i += 1) {
           const layer = Math.floor(Math.random() * 34);
@@ -404,7 +527,8 @@
             phase: random(0, TAU),
             glow: isGold,
             kind: isGold ? "light" : "garland",
-            sway: 1
+            sway: 1,
+            progress: t
           });
         }
 
@@ -422,7 +546,8 @@
             phase: random(0, TAU),
             glow: true,
             kind: "ornament",
-            sway: 1
+            sway: 1,
+            progress: t
           });
         }
 
@@ -447,6 +572,9 @@
       function resetSky() {
         stars.length = 0;
         snowflakes.length = 0;
+        motes.length = 0;
+        meteors.length = 0;
+        fireworks.length = 0;
 
         const starCount = Math.round(clamp((width * height) / 11000, 55, 165));
         for (let i = 0; i < starCount; i += 1) {
@@ -472,10 +600,29 @@
             alpha: random(0.18, 0.72)
           });
         }
+
+        const moteCount = compactScreen ? 34 : 52;
+        const moteTop = centerY - sceneScale * 1.18;
+        const moteBottom = centerY + sceneScale * 1.12;
+        const moteColors = ["#ffe39a", "#86e8d2", "#d6ffd9", "#ffb98b"];
+
+        for (let i = 0; i < moteCount; i += 1) {
+          motes.push({
+            x: centerX + random(-sceneScale * 0.72, sceneScale * 0.72),
+            y: random(moteTop, moteBottom),
+            radius: random(0.65, 1.8),
+            speed: random(7, 19),
+            drift: random(2.5, 9),
+            phase: random(0, TAU),
+            alpha: random(0.25, 0.7),
+            layer: Math.random() < 0.34 ? "front" : "back",
+            color: moteColors[i % moteColors.length]
+          });
+        }
       }
 
       function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dpr = Math.min(window.devicePixelRatio || 1, compactScreen ? 1.6 : 2);
         width = window.innerWidth;
         height = window.innerHeight;
         canvas.width = Math.round(width * dpr);
@@ -547,6 +694,196 @@
         );
         ctx.fill();
         ctx.restore();
+      }
+
+      function drawAurora() {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        const colors = [
+          [59, 210, 165],
+          [58, 130, 210],
+          [255, 188, 102]
+        ];
+
+        for (let i = 0; i < colors.length; i += 1) {
+          const driftX = Math.sin(motionTime * 0.14 + i * 2.2) * width * 0.055;
+          const driftY = Math.cos(motionTime * 0.11 + i) * height * 0.025;
+          const x = width * (0.2 + i * 0.3) + driftX;
+          const y = height * (0.2 + i * 0.035) + driftY;
+          const radius = Math.max(width, height) * (0.25 + i * 0.035);
+          const [r, g, b] = colors[i];
+          const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+          glow.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.065)`);
+          glow.addColorStop(0.42, `rgba(${r}, ${g}, ${b}, 0.025)`);
+          glow.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, width, height);
+        }
+
+        ctx.restore();
+      }
+
+      function spawnMeteor() {
+        const speed = random(compactScreen ? 210 : 180, compactScreen ? 310 : 340);
+        const angle = Math.PI - random(0.4, 0.68);
+        const life = random(0.8, 1.25);
+
+        meteors.push({
+          x: random(width * 0.22, width * 1.04),
+          y: random(height * 0.04, height * 0.34),
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          tail: random(55, 110),
+          life,
+          maxLife: life
+        });
+      }
+
+      function drawMeteors() {
+        if (!meteors.length) {
+          return;
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+
+        for (const meteor of meteors) {
+          const alpha = clamp(meteor.life / meteor.maxLife, 0, 1);
+          const velocityLength = Math.hypot(meteor.vx, meteor.vy) || 1;
+          const tailX = meteor.x - (meteor.vx / velocityLength) * meteor.tail;
+          const tailY = meteor.y - (meteor.vy / velocityLength) * meteor.tail;
+          const trail = ctx.createLinearGradient(tailX, tailY, meteor.x, meteor.y);
+          trail.addColorStop(0, "rgba(196, 241, 255, 0)");
+          trail.addColorStop(0.7, `rgba(220, 249, 255, ${alpha * 0.32})`);
+          trail.addColorStop(1, `rgba(255, 250, 213, ${alpha * 0.9})`);
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = trail;
+          ctx.lineWidth = compactScreen ? 1.15 : 1.45;
+          ctx.beginPath();
+          ctx.moveTo(tailX, tailY);
+          ctx.lineTo(meteor.x, meteor.y);
+          ctx.stroke();
+
+          const headSize = 12 * alpha;
+          const sprite = getSprite("#fff5c9");
+          ctx.drawImage(
+            sprite,
+            meteor.x - headSize / 2,
+            meteor.y - headSize / 2,
+            headSize,
+            headSize
+          );
+        }
+
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
+
+      function spawnFirework() {
+        const onLeft = Math.random() < 0.5;
+        const x = onLeft
+          ? random(width * 0.06, width * 0.34)
+          : random(width * 0.66, width * 0.94);
+        const y = random(height * 0.16, height * 0.43);
+        const palette = ["#ffda7b", "#ff8e8c", "#82ddff", "#fff1c4"];
+        const color = palette[Math.floor(Math.random() * palette.length)];
+        const particleCount = compactScreen ? 18 : 26;
+        const particles = [];
+
+        for (let i = 0; i < particleCount; i += 1) {
+          const angle = random(0, TAU);
+          const speed = random(22, 74);
+          const life = random(0.9, 1.55);
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: random(0.8, 2.1),
+            life,
+            maxLife: life,
+            color: i % 5 === 0 ? "#fff8df" : color
+          });
+        }
+
+        fireworks.push({
+          x,
+          y,
+          age: 0,
+          life: 1.65,
+          color,
+          particles
+        });
+      }
+
+      function drawFireworks() {
+        if (!fireworks.length) {
+          return;
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (const burst of fireworks) {
+          const flash = clamp(1 - burst.age / burst.life, 0, 1);
+          const { r, g, b } = hexToRgb(burst.color);
+          const flashGlow = ctx.createRadialGradient(
+            burst.x,
+            burst.y,
+            0,
+            burst.x,
+            burst.y,
+            75 * flash
+          );
+          flashGlow.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${0.13 * flash})`);
+          flashGlow.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+          ctx.fillStyle = flashGlow;
+          ctx.fillRect(burst.x - 80, burst.y - 80, 160, 160);
+
+          for (const particle of burst.particles) {
+            const alpha = clamp(particle.life / particle.maxLife, 0, 1);
+            const sprite = getSprite(particle.color);
+            const size = particle.size * 8 * alpha;
+            ctx.globalAlpha = alpha * 0.86;
+            ctx.drawImage(
+              sprite,
+              particle.x - size / 2,
+              particle.y - size / 2,
+              size,
+              size
+            );
+          }
+        }
+
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
+
+      function drawMotes(front) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (const mote of motes) {
+          if ((mote.layer === "front") !== front) {
+            continue;
+          }
+          const shimmer = 0.55 + Math.sin(motionTime * 1.8 + mote.phase) * 0.45;
+          const sprite = getSprite(mote.color);
+          const size = mote.radius * 8 * (0.75 + shimmer * 0.35);
+          ctx.globalAlpha = mote.alpha * (0.42 + shimmer * 0.58);
+          ctx.drawImage(
+            sprite,
+            mote.x - size / 2,
+            mote.y - size / 2,
+            size,
+            size
+          );
+        }
+
+        ctx.restore();
+        ctx.globalAlpha = 1;
       }
 
       function drawStars() {
@@ -623,10 +960,22 @@
         draws.sort((a, b) => b.depth - a.depth);
 
         for (const particle of draws) {
-          const pulse =
-            particle.kind === "leaf"
-              ? 0.88 + Math.sin(now * 0.9 + particle.phase) * 0.12
-              : 0.66 + Math.sin(now * 2.15 + particle.phase) * 0.34;
+          let pulse;
+          if (particle.kind === "leaf") {
+            pulse = 0.88 + Math.sin(now * 0.9 + particle.phase) * 0.12;
+          } else {
+            const wave =
+              particle.progress === undefined
+                ? 0
+                : Math.pow(
+                    0.5 + Math.sin(particle.progress * 18 - now * 2.65) * 0.5,
+                    7
+                  );
+            pulse =
+              0.58 +
+              Math.sin(now * 2.15 + particle.phase) * 0.22 +
+              wave * (particle.kind === "ornament" ? 0.44 : 0.62);
+          }
           const depthAlpha = clamp(0.58 + (1 - particle.perspective) * 0.55, 0.48, 0.98);
           const size = Math.max(
             0.65,
@@ -764,6 +1113,232 @@
         ctx.globalAlpha = 1;
       }
 
+      function createAudioEngine() {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          return null;
+        }
+
+        const context = new AudioContextClass();
+        const master = context.createGain();
+        const compressor = context.createDynamicsCompressor();
+        const toneBus = context.createGain();
+        const dry = context.createGain();
+        const delay = context.createDelay(1);
+        const feedback = context.createGain();
+        const wet = context.createGain();
+
+        master.gain.value = 0.0001;
+        toneBus.gain.value = 1;
+        dry.gain.value = 0.78;
+        delay.delayTime.value = 0.31;
+        feedback.gain.value = 0.2;
+        wet.gain.value = 0.22;
+        compressor.threshold.value = -24;
+        compressor.knee.value = 18;
+        compressor.ratio.value = 3;
+        compressor.attack.value = 0.004;
+        compressor.release.value = 0.28;
+
+        toneBus.connect(dry);
+        dry.connect(master);
+        toneBus.connect(delay);
+        delay.connect(feedback);
+        feedback.connect(delay);
+        delay.connect(wet);
+        wet.connect(master);
+        master.connect(compressor);
+        compressor.connect(context.destination);
+
+        return {
+          context,
+          master,
+          toneBus,
+          running: false,
+          scheduler: null,
+          nextPhraseTime: 0,
+          suspendTimer: null
+        };
+      }
+
+      function playBell(engine, frequency, when, duration, level) {
+        const { context, toneBus } = engine;
+        const envelope = context.createGain();
+        const fundamental = context.createOscillator();
+        const harmonic = context.createOscillator();
+        const harmonicGain = context.createGain();
+
+        fundamental.type = "sine";
+        harmonic.type = "sine";
+        fundamental.frequency.setValueAtTime(frequency, when);
+        harmonic.frequency.setValueAtTime(frequency * 2.01, when);
+        harmonicGain.gain.value = 0.24;
+
+        envelope.gain.setValueAtTime(0.0001, when);
+        envelope.gain.exponentialRampToValueAtTime(level, when + 0.012);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+
+        fundamental.connect(envelope);
+        harmonic.connect(harmonicGain);
+        harmonicGain.connect(envelope);
+        envelope.connect(toneBus);
+
+        fundamental.start(when);
+        harmonic.start(when);
+        fundamental.stop(when + duration + 0.04);
+        harmonic.stop(when + duration + 0.04);
+      }
+
+      function playPad(engine, frequency, when, duration, level) {
+        const { context, toneBus } = engine;
+        const envelope = context.createGain();
+        const filter = context.createBiquadFilter();
+        const first = context.createOscillator();
+        const second = context.createOscillator();
+        const secondGain = context.createGain();
+
+        first.type = "sine";
+        second.type = "triangle";
+        first.frequency.setValueAtTime(frequency, when);
+        second.frequency.setValueAtTime(frequency * 1.004, when);
+        secondGain.gain.value = 0.22;
+        filter.type = "lowpass";
+        filter.frequency.value = 780;
+        filter.Q.value = 0.6;
+
+        envelope.gain.setValueAtTime(0.0001, when);
+        envelope.gain.exponentialRampToValueAtTime(level, when + 0.65);
+        envelope.gain.setValueAtTime(level, when + duration - 0.55);
+        envelope.gain.exponentialRampToValueAtTime(0.0001, when + duration);
+
+        first.connect(filter);
+        second.connect(secondGain);
+        secondGain.connect(filter);
+        filter.connect(envelope);
+        envelope.connect(toneBus);
+
+        first.start(when);
+        second.start(when);
+        first.stop(when + duration + 0.05);
+        second.stop(when + duration + 0.05);
+      }
+
+      const melody = [
+        [0, 659.25, 1.0],
+        [0.5, 659.25, 0.58],
+        [1, 659.25, 0.58],
+        [2, 659.25, 1.0],
+        [2.5, 659.25, 0.58],
+        [3, 659.25, 0.58],
+        [4, 659.25, 0.72],
+        [5, 783.99, 0.9],
+        [6, 523.25, 1.05],
+        [7, 587.33, 0.92],
+        [8, 659.25, 1.45],
+        [9.5, 698.46, 0.56],
+        [10, 698.46, 0.56],
+        [10.5, 698.46, 0.9],
+        [11.5, 698.46, 0.56],
+        [12, 659.25, 0.56],
+        [12.5, 659.25, 0.56],
+        [13, 659.25, 0.56],
+        [14, 659.25, 0.56],
+        [14.5, 587.33, 0.56],
+        [15, 587.33, 0.56],
+        [15.5, 659.25, 0.82],
+        [16, 587.33, 1.1],
+        [17, 783.99, 1.4]
+      ];
+
+      const chordProgression = [
+        [0, [130.81, 196, 329.63], 4],
+        [4, [98, 196, 293.66], 4],
+        [8, [130.81, 164.81, 196], 4],
+        [12, [87.31, 110, 130.81], 4],
+        [16, [98, 123.47, 146.83], 4]
+      ];
+
+      function scheduleMusicPhrase() {
+        if (!audioEngine || !audioEngine.running) {
+          return;
+        }
+
+        const { context } = audioEngine;
+        const secondsPerBeat = 60 / 88;
+        const phraseBeats = 20;
+
+        while (audioEngine.nextPhraseTime < context.currentTime + 0.9) {
+          const phraseStart = audioEngine.nextPhraseTime;
+
+          for (const [beat, frequency, duration] of melody) {
+            playBell(
+              audioEngine,
+              frequency,
+              phraseStart + beat * secondsPerBeat,
+              duration,
+              0.1
+            );
+          }
+
+          for (const [beat, notes, durationBeats] of chordProgression) {
+            const chordStart = phraseStart + beat * secondsPerBeat;
+            const chordDuration = durationBeats * secondsPerBeat;
+            for (const frequency of notes) {
+              playPad(audioEngine, frequency, chordStart, chordDuration, 0.012);
+            }
+          }
+
+          audioEngine.nextPhraseTime += phraseBeats * secondsPerBeat;
+        }
+      }
+
+      function updateMusicState(running) {
+        musicButton.setAttribute("aria-pressed", String(running));
+        musicButton.setAttribute("aria-label", running ? "关闭音乐" : "开启音乐");
+        musicLabel.textContent = running ? "音乐播放中" : "开启音乐";
+        tip.textContent = running ? "音乐播放中 · 轻触星光" : "轻触星光 · 点亮音乐";
+      }
+
+      async function startMusic() {
+        audioEngine ||= createAudioEngine();
+        if (!audioEngine) {
+          tip.textContent = "当前浏览器不支持网页音乐";
+          return;
+        }
+
+        clearTimeout(audioEngine.suspendTimer);
+        await audioEngine.context.resume();
+        const now = audioEngine.context.currentTime;
+        audioEngine.master.gain.cancelScheduledValues(now);
+        audioEngine.master.gain.setValueAtTime(0.0001, now);
+        audioEngine.master.gain.exponentialRampToValueAtTime(0.18, now + 0.85);
+        audioEngine.running = true;
+        audioEngine.nextPhraseTime = now + 0.12;
+        clearInterval(audioEngine.scheduler);
+        scheduleMusicPhrase();
+        audioEngine.scheduler = setInterval(scheduleMusicPhrase, 140);
+        updateMusicState(true);
+      }
+
+      function stopMusic() {
+        if (!audioEngine) {
+          return;
+        }
+
+        audioEngine.running = false;
+        clearInterval(audioEngine.scheduler);
+        const now = audioEngine.context.currentTime;
+        audioEngine.master.gain.cancelScheduledValues(now);
+        audioEngine.master.gain.setTargetAtTime(0.0001, now, 0.08);
+        clearTimeout(audioEngine.suspendTimer);
+        audioEngine.suspendTimer = setTimeout(() => {
+          if (!audioEngine.running) {
+            audioEngine.context.suspend();
+          }
+        }, 900);
+        updateMusicState(false);
+      }
+
       function update(dt) {
         pointer.x += (pointer.targetX - pointer.x) * Math.min(1, dt * 3.2);
         pointer.y += (pointer.targetY - pointer.y) * Math.min(1, dt * 3.2);
@@ -792,15 +1367,80 @@
           }
         }
 
+        if (!reducedMotion) {
+          meteorTimer -= dt;
+          if (meteorTimer <= 0) {
+            if (meteors.length < 2) {
+              spawnMeteor();
+            }
+            meteorTimer = random(4.2, 7.8);
+          }
+
+          fireworkTimer -= dt;
+          if (fireworkTimer <= 0) {
+            if (fireworks.length < 2) {
+              spawnFirework();
+            }
+            fireworkTimer = random(5.8, 9.5);
+          }
+        }
+
+        for (let i = meteors.length - 1; i >= 0; i -= 1) {
+          const meteor = meteors[i];
+          meteor.life -= dt;
+          meteor.x += meteor.vx * dt;
+          meteor.y += meteor.vy * dt;
+          if (
+            meteor.life <= 0 ||
+            meteor.x < -160 ||
+            meteor.y > height + 160
+          ) {
+            meteors.splice(i, 1);
+          }
+        }
+
+        for (let i = fireworks.length - 1; i >= 0; i -= 1) {
+          const burst = fireworks[i];
+          burst.age += dt;
+          for (const particle of burst.particles) {
+            particle.life -= dt;
+            particle.x += particle.vx * dt;
+            particle.y += particle.vy * dt;
+            particle.vx *= 0.985;
+            particle.vy = particle.vy * 0.985 + 9 * dt;
+          }
+          if (burst.age >= burst.life) {
+            fireworks.splice(i, 1);
+          }
+        }
+
+        const moteTop = centerY - sceneScale * 1.16;
+        const moteBottom = centerY + sceneScale * 1.15;
+        const moteSpeed = reducedMotion ? 0.2 : 1;
+        for (const mote of motes) {
+          mote.y -= mote.speed * moteSpeed * dt;
+          mote.x += Math.sin(motionTime * 0.75 + mote.phase) * mote.drift * dt;
+          if (mote.y < moteTop) {
+            mote.y = moteBottom;
+            mote.x = centerX + random(-sceneScale * 0.68, sceneScale * 0.68);
+            mote.phase = random(0, TAU);
+          }
+        }
+
         updateSparkles(dt);
       }
 
       function draw() {
         ctx.clearRect(0, 0, width, height);
         drawAura();
+        drawAurora();
         drawStars();
+        drawMeteors();
+        drawFireworks();
         drawSnow(false);
+        drawMotes(false);
         drawTree(motionTime);
+        drawMotes(true);
         drawSnow(true);
         drawSparkles();
       }
@@ -812,6 +1452,19 @@
         draw();
         requestAnimationFrame(animate);
       }
+
+      musicButton.addEventListener("click", async () => {
+        navigator.vibrate?.(12);
+        try {
+          if (audioEngine?.running) {
+            stopMusic();
+          } else {
+            await startMusic();
+          }
+        } catch {
+          tip.textContent = "音乐开启失败，请再点一次";
+        }
+      });
 
       canvas.addEventListener("pointermove", (event) => {
         pointer.targetX = (event.clientX / width - 0.5) * 2;
